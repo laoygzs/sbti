@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBTI 27型人格专业测评 - 老Y工作室</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #ec4899; --accent: #8b5cf6;
+            --bg: #f0f2f5; --card: rgba(255, 255, 255, 0.9); --text: #1e293b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        
+        body { 
+            background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%); 
+            color: var(--text); min-height: 100vh; overflow-x: hidden;
+        }
+
+        #app { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        /* 导航栏 */
+        nav { 
+            display: flex; justify-content: space-around; background: rgba(255, 255, 255, 0.8); 
+            backdrop-filter: blur(10px); padding: 15px; border-radius: 24px; 
+            margin-bottom: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.05);
+            position: sticky; top: 10px; z-index: 1000; border: 1px solid rgba(255,255,255,0.3);
+        }
+        nav div { cursor: pointer; font-size: 1rem; font-weight: 600; color: #64748b; transition: 0.3s; }
+        nav div.active { color: var(--primary); transform: scale(1.1); }
+
+        .page { display: none; animation: fadeIn 0.5s ease-out; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card { 
+            background: var(--card); backdrop-filter: blur(10px); padding: 30px; 
+            border-radius: 28px; border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.05); margin-bottom: 20px; 
+        }
+
+        /* 首页 */
+        .hero-title { font-size: 2.8rem; font-weight: 900; background: linear-gradient(90deg, #4f46e5, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .author-tag { display: inline-block; padding: 5px 15px; background: #4f46e5; color: white; border-radius: 50px; font-size: 0.8rem; margin-bottom: 20px; }
+        .hero-desc { color: #64748b; font-size: 1.1rem; margin-bottom: 30px; line-height: 1.8; }
+
+        /* 全新题目列表样式 */
+        .q-item { margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px dashed #cbd5e1; }
+        .q-item:last-child { border: none; }
+        .q-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 15px; color: #1e293b; display: flex; align-items: flex-start; }
+        .q-num { background: var(--primary); color: white; min-width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; margin-right: 12px; margin-top: 2px; }
+        
+        .opt-list { display: flex; flex-direction: column; gap: 10px; }
+        .opt-btn { 
+            width: 100%; padding: 16px 20px; border: 2px solid #f1f5f9; 
+            border-radius: 16px; background: white; text-align: left; font-size: 1rem; 
+            cursor: pointer; transition: 0.2s; color: #475569;
+        }
+        .opt-btn:hover { border-color: var(--primary); background: #f5f3ff; }
+        .opt-btn.selected { 
+            background: var(--primary); color: white; border-color: var(--primary); 
+            box-shadow: 0 4px 12px rgba(99,102,241,0.3);
+        }
+
+        /* 探索图谱布局 */
+        .split-layout { display: flex; gap: 20px; height: 75vh; }
+        .side-list { width: 35%; overflow-y: auto; padding-right: 10px; }
+        .side-item { padding: 20px; background: white; border-radius: 18px; margin-bottom: 12px; cursor: pointer; border: 2px solid transparent; }
+        .side-item.active { border-color: var(--primary); background: #f5f3ff; }
+        .main-detail { width: 65%; overflow-y: auto; background: white; border-radius: 24px; padding: 30px; }
+
+        /* 结果页布局 */
+        .res-split { display: flex; gap: 30px; }
+        .res-left { width: 40%; text-align: center; }
+        .res-right { width: 60%; }
+        .res-name-big { font-size: 3.5rem; font-weight: 900; color: var(--primary); line-height: 1; }
+        .res-manga { width: 100%; border-radius: 24px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 20px; }
+        .summary-box { background: #f8fafc; padding: 25px; border-radius: 20px; font-size: 0.95rem; line-height: 1.8; margin-top: 15px; }
+
+        .btn-main { 
+            width: 100%; padding: 20px; border-radius: 20px; border: none; 
+            background: linear-gradient(135deg, var(--primary), var(--accent)); 
+            color: white; font-weight: bold; font-size: 1.1rem; cursor: pointer; transition: 0.3s;
+        }
+        .btn-main:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(99,102,241,0.3); }
+
+        @media (max-width: 768px) {
+            .split-layout, .res-split { flex-direction: column; height: auto; }
+            .side-list, .main-detail, .res-left, .res-right { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <nav>
+        <div onclick="switchPage('home')" id="nav-home" class="active">开始测评</div>
+        <div onclick="switchPage('library')" id="nav-library">探索图谱</div>
+        <div onclick="switchPage('history')" id="nav-history">记录档案</div>
+    </nav>
+
+    <section id="page-home" class="page active">
+        <div id="welcome-ui" style="text-align: center; padding: 40px 0;">
+            <span class="author-tag">老Y工作室 出品</span>
+            <h1 class="hero-title">SBTI 27型人格</h1>
+            <p class="hero-desc">基于心理学多维建模，揭开掩藏在社交面具下的<br><b>27种真实灵魂侧写</b></p>
+            <div class="glass-card">
+                <p style="margin-bottom: 20px; color: #64748b;">深度测评包含 30 道行为逻辑题</p>
+                <button class="btn-main" onclick="startTest()">开启列表式测评</button>
+            </div>
+        </div>
+        
+        <div id="quiz-ui" style="display:none;">
+            <div class="glass-card" id="questions-container">
+                </div>
+            <div style="padding: 20px 0 50px;">
+                <button class="btn-main" onclick="submitTest()">生成我的灵魂报告</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="page-result" class="page">
+        <div class="glass-card">
+            <div class="res-split">
+                <div class="res-left">
+                    <div id="res-name" class="res-name-big"></div>
+                    <div id="res-tagline" style="color:var(--secondary); font-weight:bold; margin-top:10px;"></div>
+                    <div id="manga-area"></div>
+                    <p id="res-sign" style="color:var(--primary); font-style:italic; font-size: 0.9rem; margin-top:20px;"></p>
+                </div>
+                <div class="res-right">
+                    <h4 style="margin-bottom: 15px; border-left: 4px solid var(--primary); padding-left: 10px;">人格维度图谱</h4>
+                    <canvas id="radarChart" style="max-height: 250px;"></canvas>
+                    <div id="res-summary" class="summary-box"></div>
+                    <button class="btn-main" style="margin-top:25px;" onclick="location.reload()">重新测试</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="page-library" class="page">
+        <div class="split-layout">
+            <div class="side-list" id="lib-nav"></div>
+            <div class="main-detail" id="lib-detail"></div>
+        </div>
+    </section>
+
+    <section id="page-history" class="page">
+        <h3 style="margin-bottom:20px;">您的历史测评档案</h3>
+        <div id="hist-list"></div>
+    </section>
+</div>
+
+<script>
+    const DB = {
+        types: {
+            "CTRL": { 
+                name: "拿捏者", 
+                tag: "掌控全局的节奏大师", 
+                sign: "在我的世界里，一切皆有定数。", 
+                desc: "【拿捏者】是极度理性的秩序构建者。你拥有惊人的布局能力，仿佛大脑中自带一套精密的算法，能将混乱的生活线条理顺成清晰的网格。你无法忍受脱轨的意外，因此总是提前三个步骤预判风险。在社交中，你常扮演那个‘兜底’的角色，虽然有时会显得有些控制欲过强，但这源于你深层对安全感的渴求——你认为只有完全掌握环境，才能获得真正的自由。这种人格在危机中极其稳健，是团队中不可或缺的定海神针。然而，过度追求‘拿捏’感可能会让你错失生命中那些随机而至的惊喜，学会偶尔‘松手’是你进阶的课题。" 
+            },
+            "ATM-er": { 
+                name: "送钱者", 
+                tag: "慷慨与深情的供养者", 
+                sign: "爱是慷慨的给予，而非索取。", 
+                desc: "【送钱者】拥有罕见的高情感共鸣力，这让你成为了人群中最温暖的港湾。你倾向于通过物质或精神的超额付出来确认自己的价值。在你的认知里，拒绝他人是一种罪恶，而‘被需要’则是生命最强效的止痛药。你不仅大方、慷慨，更有一种近乎悲悯的情怀，甚至在面对陌生人的求助时也难以止住接济的冲动。然而，这种‘掏空式’的付出往往会被他人视作理所当然，甚至吸引来掠夺者。你的善良需要长出牙齿，明白‘爱自己’才是供养他人的前提。你是这个冷色调世界的调色师，但请记得先给自己的调色板补满颜料。" 
+            },
+            "Dior-s": { 
+                name: "屌丝", 
+                tag: "期待逆袭的潜行者", 
+                sign: "现在的低头，是为了下次更好的抬头。", 
+                desc: "【屌丝】这一标签在你身上并非自卑，而是一种极其务实且顽强的生存哲学。你深知社会规则的残酷，选择以一种低姿态、幽默化的方式消解焦虑。你对现状有极其清醒的吐槽能力，却从未真正放弃过对阶层跃迁或自我完善的渴望。你习惯于在阴影中默默努力，厚积薄发。你的人际关系往往非常接地气，讨厌虚伪的精英主义。在你的内心深处，住着一个随时准备起跳的冠军。虽然现在的物质条件或许并不丰沛，但你这种‘向上生长’的韧性是许多人所不具备的。你是那个在平凡角落里窥见真相的人，只要机遇降临，你比谁都懂得如何紧紧攥住。" 
+            },
+            "BOSS": { 
+                name: "领导者", 
+                tag: "天生的主导权持有者", 
+                sign: "我不只是在参与，我是在引领。", 
+                desc: "【领导者】具有极强的意志力和目标感，你生来就带着某种开疆拓土的气场。你无法忍受平庸的效率和模糊的指令，在任何群体或项目中，你都会本能地站到决策位上。你对权力的渴望并非仅仅为了虚荣，更多是为了实现你脑海中宏伟的愿景。你的果断常常能挽救团队于犹豫之中，但你强势的作风也容易给身边人带来压力。在你的字典里，没有‘困难’只有‘解决方案’。这种性格在竞争激烈的环境下极具优势，但也需要警惕因盲目自信而忽略细节。当你学会倾听微弱的声音时，你的统治力将从‘威慑’升级为‘追随’。" 
+            },
+            "THAN-K": { 
+                name: "感恩者", 
+                tag: "知足常乐的生命舞者", 
+                sign: "万物皆有裂痕，那是光照进来的地方。", 
+                desc: "【感恩者】是一份送给这个世界的礼物。你拥有一种近乎超能力的特质：在满目疮痍中寻找美好。你对生活的感知门槛极低，一杯温热的咖啡或清晨的阳光都能让你感受到纯粹的喜悦。在社交中，你是天然的粘合剂，总是能真诚地肯定他人的付出，这种正向反馈让你周围充满了和睦的气息。然而，这种极度的乐观有时也会让你显得对现实的恶意缺乏防备，或在需要争取的利益面前过于退让。你习惯于消化痛苦，却不习惯要求补偿。请记得，感恩世界的同时也要感恩自己，你的内心是一口永不枯竭的井，值得被更好的围栏所守护。" 
+            },
+            "OH-NO": { 
+                name: "哦不人", 
+                tag: "易慌张的敏感灵魂", 
+                sign: "救命！怎么又会这样？！", 
+                desc: "【哦不人】的情感触角异常发达，这让你对环境的变化有着惊人的预警速度。一旦事情脱离了日常轨迹，你的内心就会瞬间拉响警报。这种‘危机感’让你显得有些慌张，但本质上是你对‘完美执行’有着过高的心理压力。你极其在意他人的评价，害怕自己的失误会造成连锁反应。这种敏感也赋予了你细腻的创造力和极强的共情力。虽然你常在口头上喊着‘救命’，但其实你每次都能在慌乱中艰难地把事情做完。学会建立厚实的情绪屏障，将‘意外’视为生活的一部分而非‘审判’，是你减少内耗的关键。你不是弱小，你只是比别人更早地感知到了风向。" 
+            },
+            "GOGO": { 
+                name: "行者", 
+                tag: "随性出发的行动派", 
+                sign: "只要在路上，就没有到不了的地方。", 
+                desc: "【行者】是永远无法被关在笼子里的灵魂。你拒绝任何形式的刻板教条，对你来说，‘体验’的价值永远高于‘结果’。你拥有惊人的行动力，一旦有了想法，往往在别人还在讨论可行性时，你已经走在了路上。这种洒脱让你的人生履历充满了变数和色彩。在社交中，你极具感染力，常带给朋友全新的视角。但也因为你这种‘打一枪换一个地方’的性格，容易在深度思考或长期坚守上显得耐力不足。你需要一个能让你停靠但又不束缚你的支点。你的人生是一场无尽的流浪，只要保持这股出发的勇气，哪里都是你的主场。" 
+            },
+            "SEXY": { 
+                name: "尤物", 
+                tag: "魅力横溢的氛围大师", 
+                sign: "魅力不是展示，而是自然的溢出。", 
+                desc: "【尤物】人格拥有极高的社交感知力和审美天赋。你非常清楚如何通过着装、谈吐乃至一个眼神来构建自己的场域。你的魅力并非刻意讨好，而是一种对自己特质的深度认同与自在展示。在任何场合，你都能迅速捕捉到氛围的基调并巧妙地融入或引领。这种能力让你在职场和情场中都如鱼得水。然而，这种外向的魅力有时也会成为你的负担，让你产生一种‘必须保持完美’的包袱。其实在华丽的氛围感之下，你也有着非常务实的一面。你是美学的践行者，懂得用优雅对抗生活的粗糙。当你能接纳自己的脆弱与平凡时，你的魅力将变得更加立体且具有穿透力。" 
+            },
+            "LOVE-R": { 
+                name: "多情者", 
+                tag: "情感充沛的理想主义者", 
+                sign: "我爱这个世界，哪怕它不爱我。", 
+                desc: "【多情者】不仅是指爱情层面的投入，更是对万事万物的一种深情告白。你是一个极致的浪漫主义者，习惯于给冷冰冰的事实涂上一层情感的滤镜。你对连接感的渴求胜过一切，害怕孤独，却又在孤独中不断升华这种情感。你在每一段关系、每一个兴趣点上都会投入百分之百的热诚，这让你的人生极其充盈，但也让你极易受伤。你的内心世界就像一个敏感的共鸣箱，任何微小的震动都能在你这里引发海啸。学会给情感‘止损’是你一生的功课。你的多情是这个冰冷逻辑世界里的火种，照亮了许多被忽略的暗角。" 
+            },
+            "MUM": { 
+                name: "妈妈", 
+                tag: "体贴包容的暖心包", 
+                sign: "你需要的时候，我一直都在。", 
+                desc: "【妈妈】型人格是团队和家庭中的灵魂支柱。你自带一种大地般深沉的包容力，本能地会将照顾他人视为自己的职责。你非常善于感知细微的情绪变化，总能在他人的心理防线崩溃前提供最恰当的安慰和支持。这种体贴让你极受欢迎，但也容易让你在过度付出的过程中迷失自我。你习惯于解决他人的麻烦，却往往把自己的疲惫藏在‘没事’的微笑后面。你需要明白，你并不需要通过不断地服务他人来赚取‘被爱’的门票。你本身的温暖就足以证明你的价值。偶尔试着去做那个被照顾的孩子，你的生命会更加平衡。" 
+            },
+            "FAKE": { 
+                name: "伪人", 
+                tag: "深藏不露的表演艺术家", 
+                sign: "面具下，才是最真实的我。", 
+                desc: "【伪人】人格并非贬义的虚伪，而是一种高阶的社会化生存策略。你拥有多重的‘角色模版’，能根据不同的环境和对象，精准地调整自己的言行边界。你内敛、敏锐，极少向他人完全敞开心扉，这种高度的自控力源于一种深层的自我保护机制。你在外人看来圆滑而稳重，但内心深处却有着极其执拗的真实，只是这种真实只留给你最信任的极少数人。这种‘面具生活’有时会让你感到精神疲惫，产生一种身份认知的模糊感。学会偶尔脱下戏服，在独处中与那个未被修饰的灵魂对话，是你保持心理健康的关键。你是一个清醒的观察者，世界是你的剧场。" 
+            },
+            "OJBK": { 
+                name: "无所谓人", 
+                tag: "极致佛系的通透者", 
+                sign: "真的随便，都行，没关系。", 
+                desc: "【无所谓人】人格是一种大智若愚的表现。你并不是真的缺乏主见，而是你早已看透了大多数争论和执着其实都是无意义的内耗。你拥有一种极高的‘防御性豁达’，不让琐碎的得失干扰内心的平静。在压力面前，你总能迅速调整到一种‘低功耗模式’，以不变应万变。这种心态让你在复杂的人际网中活得最轻松，但也容易被误解为不上进或冷漠。实际上，你只是把精力留给了真正值得的事物。你是团队里的情绪稳定器，能有效化解紧绷的氛围。只要别让这种‘无所谓’演变成对自我的荒废，你将是活得最通透的人。" 
+            },
+            "MALO": { 
+                name: "吗喽", 
+                tag: "随遇而安的副本玩家", 
+                sign: "世界是草台班子，我只是个来跑龙套的。", 
+                desc: "【吗喽】代表了当代人最解构的一种精神状态。你以一种调侃、戏谑的态度看待严肃的规则和宏大的叙事。你认为人生没有终极的意义，只不过是一场又一场的随机副本。这种认知消解了你的成败焦虑，让你活得极其真实且具有黑色幽默感。你从不掩饰自己的疲惫和摆烂，反而这种真实感让你在社交中充满了奇妙的亲和力。你是一个典型的‘实用主义快乐者’，只要当下的香蕉管够，生活的风浪就吹不倒你。虽然你自嘲为跑龙套的，但你这种‘不入戏’的清醒，反而让你成为了生活的主角。在任何艰难的环境里，你都能找到舒服的姿势躺平，这本身就是一种伟大的能力。" 
+            },
+            "JOKE-R": { 
+                name: "小丑", 
+                tag: "以自嘲治愈世界的智者", 
+                sign: "只要我先笑话自己，就没人能笑话我。", 
+                desc: "【小丑】人格的底色是深刻的温柔与谦卑。你习惯于用自嘲和搞笑作为盾牌，将生活的苦涩过滤成众人的笑声。你对尴尬有着极高的容忍度，为了缓和氛围，你愿意牺牲自己的形象。这种性格背后，其实藏着一颗极度敏锐且渴望被接纳的心。你害怕被人看穿内心的落寞，所以选择在灯光下扮演那个永远快乐的角色。在你的认知里，快乐是由于你给予的，而悲伤是属于你自己的私有物。这种付出感让你在人际关系中极具价值，但也需要警惕自我的过度压抑。你要知道，那个不讲笑话、甚至偶尔哭泣的你，同样值得被深爱。" 
+            },
+            "WOC!": { 
+                name: "握草人", 
+                tag: "容易震惊的真实派", 
+                sign: "握草！这也行？！", 
+                desc: "【握草人】人格拥有最鲜活的感官系统，你是一个典型的‘活在当下’的实时反馈者。世界对你来说每天都是崭新的，你从不吝啬表达自己的惊叹和诧异。这种真诚的情绪外露，让你在复杂虚伪的成人社交中显得格外清爽。你没有深沉的城府，喜怒哀乐都写在脸上，这让你能吸引到同样直接、简单的朋友。虽然有时会被人认为有些大惊小怪或不够稳重，但你这种对生活保持惊奇的能力，其实是抵御庸常最有效的武器。你是一个自带BGM的行动派，这种充盈的生命能量能够带动周围人一起振奋。别丢掉你的好奇心，它是你灵魂的火花。" 
+            },
+            "THIN-K": { 
+                name: "思考者", 
+                tag: "沉浸式的逻辑狂人", 
+                sign: "我在思考，请勿打扰我的脑回路。", 
+                desc: "【思考者】人格将大脑视为最强大的避难所。你喜欢在万事万物中寻找底层的逻辑和连接，对于肤浅的表象有着天然的排斥。你的社交欲望通常较低，因为你觉得与有趣的思维碰撞相比，客套的应酬简直是在浪费生命。你拥有极强的抽象建模能力，能在混乱的数据中捕捉到趋势。但也因为你过于沉溺于内心世界，往往会显得有些脱离现实，在行动力和执行力上略逊一筹。你习惯于推演最坏的情况，这让你显得有些忧心忡忡。当你尝试将脑海中的蓝图落地成现实时，你将爆发出惊人的改变世界的力量。逻辑是你的骨骼，好奇是你的血液。" 
+            },
+            "SHIT": { 
+                name: "愤世者", 
+                tag: "犀利的真相揭露官", 
+                sign: "这个世界烂透了，但我还没想好怎么改。", 
+                desc: "【愤世者】人格拥有一种如刀锋般锐利的洞察力。你早早看透了社会的虚伪、规则的漏洞和人性的阴暗面，并且拒绝同流合污。你的愤怒并非源于负能量，而是源于你内心深处极高的道德理想与现实残酷之间的剧烈冲突。你习惯于通过犀利的吐槽和冷嘲热讽来对抗荒谬，这种姿态保护了你独立的灵魂，但也让你在现实中显得格格不入，容易陷入孤独。你其实比任何人都渴望一个纯净公正的世界。学会与这些‘不完美’达成战术上的和解，而不丢掉战略上的坚守，是你人生的课题。你的吐槽是清醒的警钟，你的坚持是最后的火种。" 
+            },
+            "ZZZZ": { 
+                name: "装死者", 
+                tag: "极致低调的生存专家", 
+                sign: "只要我不动，麻烦就找不到我。", 
+                desc: "【装死者】人格是最高级的社交防御师。你深谙‘多一事不如少一事’的生存法则，擅长在各种潜在的冲突或责任面前悄无声息地隐身。你并不是懒惰，而是一种极致的能量管理：你只愿意把有限的精力投入到你真正在乎的私人领域。在外界看来，你佛系、被动、甚至有点木讷，但其实你内心有一块非常清晰的领地，神圣不可侵犯。这种性格让你避免了绝大多数无谓的社会消耗，生活得极其安宁。然而，过度装死可能会让你错过一些真正需要把握的机遇。偶尔尝试打破沉默，伸出你的触角，你会发现外面的世界其实也有它可爱的一面。" 
+            },
+            "POOR": { 
+                name: "贫困者", 
+                tag: "物质平凡情感专一的纯真派", 
+                sign: "除了钱，我什么都能给你。", 
+                desc: "【贫困者】型人格代表了一种回归本真的纯粹。在这种语境下，‘贫困’更多是指一种物质上的极简主义倾向。你并不盲目追求奢侈的消费，因为你深知内心的丰沛远胜过外在的包装。你对感情异常专一且厚重，一旦认准一个人或一个目标，就会投入近乎执拗的真诚。在社交中，你从不虚张声势，这种实在感让人觉得非常靠谱。虽然现实的压力有时让你感到局促，但你那种‘千金散尽还复来’的草根韧性是你最强大的资产。你懂得如何在简陋的生活中开出花来。你是那个在暴雨中愿意把唯一雨伞让给别人的人，你的富足在于你的灵魂。" 
+            },
+            "MONK": { 
+                name: "僧人", 
+                tag: "清心寡欲的化外之民", 
+                sign: "不争即是争，无欲则刚。", 
+                desc: "【僧人】型人格体现了一种超凡脱俗的心境。你对物质、名利甚至大多数社交反馈都保持着一种疏离感。你更像是一个生命的旁观者而非参与者，喜欢在宁静中审视自我的内心。这种超脱让你在面对社会的剧烈变动或残酷竞争时，拥有一种近乎恐怖的稳定。你的平和并不是因为软弱，而是因为你不再把这些外物视为自我的组成部分。在社交中，你往往话语简短但一针见血。虽然你活得有些孤独，但你极其享受这种精神上的绝对自由。当你能将这份‘出世’的智慧用于‘入世’的助人时，你将达到人生的圆满。你是一个活在当下的觉悟者。" 
+            },
+            "IMSB": { 
+                name: "傻者", 
+                tag: "单纯笨拙的治愈者", 
+                sign: "我可能真的很笨，但我不是故意的。", 
+                desc: "【傻者】人格拥有一种最纯粹、未被社会污染的赤子之心。这种‘傻’并非智力上的缺失，而是一种拒绝变得圆滑的坚持。你在人际交往中显得有些笨拙，容易相信别人，也容易因为自己的小错而感到深深的自责。你总是先人后己，甚至在受委屈时也会先帮对方找借口。这种性格让你成为了周围人的‘开心果’和‘治愈剂’。虽然社会常告诫你要变聪明、变强硬，但你这种天生的真诚其实是这个世界上最稀缺的资源。你的笨拙是温柔的另一种说法。请保护好你的这份单纯，但也要学会识别那些利用你善良的人，别让火种在风雪中熄灭。" 
+            },
+            "SOLO": { 
+                name: "孤儿", 
+                tag: "习惯孤独的自由之魂", 
+                sign: "孤独不是寂寞，是一个人的狂欢。", 
+                desc: "【孤儿】型人格拥有一种强大的独立人格和疏离感。你习惯于独自处理生活中的一切，甚至在内心深处觉得依赖他人是一种软弱。你的人际边界感极强，很难有人能真正走进你的核心圈子。这种孤独感是你成长的底色，也造就了你极强的自我驱动力和深度思考能力。在社交场合，你虽然能维持体面的互动，但精神始终处于一种‘待机’状态，只有回到自己的小天地才能真正放松。你并非不需要爱，而是你对爱的质量要求极高。你是一座移动的孤岛，虽然周围波涛汹涌，但你拥有自己完整的生态系统。学会适度地开放港口，是你通往更多可能性的阶梯。" 
+            },
+            "FUCK": { 
+                name: "草者", 
+                tag: "直爽外放的情绪推土机", 
+                sign: "不爽就发出来，内耗不如外耗。", 
+                desc: "【草者】人格代表了极致的真实与痛快。你讨厌任何形式的虚伪、磨叽和矫揉造作，遇事习惯于直接亮剑。你的人生态度就是：与其为了迎合别人而憋死自己，不如直接表达不满，让世界来适应你。这种‘外耗型’性格让你有着惊人的心理韧性，即便遇到巨大的打击，你也能通过爆发式的情绪宣泄迅速恢复。虽然你的言行有时会显得粗鲁或得罪人，但在你身边的人永远不需要猜你的心思。你是一个最值得信赖的战友，因为你永远不会在背后捅刀子。你是情绪的爆破手，炸开了压抑的空气，为真实铺平了道路。" 
+            },
+            "DEAD": { 
+                name: "死者", 
+                tag: "精神麻木的僵尸幸存者", 
+                sign: "我活着，但我也没完全活着。", 
+                desc: "【死者】型人格描述了一种深度疲惫和精神休克的生存状态。你可能长期处于高压环境或内耗严重的循环中，导致你的情感系统为了自保而选择了‘关机’。你对外界的刺激反应迟钝，觉得生活就像一场漫长且枯燥的黑白电影。这种麻木其实是一种深沉的防御，说明你内心积压了太多未处理的创伤或失望。你常感到虚无，找不到努力的意义。然而，这种状态也预示着一种底部的积蓄。你就像一颗冬眠的种子，虽然表面死寂，但核心依然存活。学会寻找微小的、哪怕是一丁点让自己心跳加速的事物，慢慢重新激活你的感知，是你走出阴霾的唯一途径。" 
+            },
+            "IMFW": { 
+                name: "废物", 
+                tag: "自我否定的敏感灵魂", 
+                sign: "虽然我很没用，但我很可爱啊。", 
+                desc: "【废物】型人格是一种极其细腻且充满自我博弈的心理状态。你常常陷入‘我不行’、‘我不够好’的怪圈中，对自我的要求极高却又因害怕失败而不敢行动。这种自嘲其实是你对抗世界压力的一种幽默化防御——如果你先承认自己一无是处，那么别人就无法再伤害到你。实际上，你拥有惊人的共情力和发现细节的眼睛。你对生活的要求并不高，只想在一个安静的角落里被爱。这种‘无用之用’让你散发出一种温柔且无害的气息，让人忍不住想要靠近和保护。别真的相信自己是废物，你只是还没找到属于你的那种‘非主流’价值。你是一首写在废纸上的优美诗篇。" 
+            },
+            "DRUNK": { 
+                name: "酒鬼", 
+                tag: "借酒抒怀的忧郁灵魂", 
+                sign: "世人皆醒我独醉，酒里乾坤大。", 
+                desc: "【酒鬼】型人格代表了一种想要逃离现实逻辑的渴望。你往往心思极重，容易被陈年旧事或未竟的遗憾所缠绕。清醒的时候你清冷而理智，只有在微醺或情绪失控时，你才会展现出那种炽热、疯狂甚至诗意的一面。你对现实生活有一种淡淡的厌恶感，觉得一切都太直白、太露骨。酒或某种成瘾性的爱好是你精神的呼吸口。你身上带有一种迷人的忧郁气质，能轻易吸引那些想要拯救你的人。然而，最终能拯救你的只有你自己。学会与现实的平庸共处，而不必非要借由外物来消解愁绪。你的人生是一场醒不来的梦，只要梦里有光，醉了也无妨。" 
+            },
+            "HHHH": { 
+                name: "傻乐者", 
+                tag: "没心没肺的阳光向日葵", 
+                sign: "哈！哈！哈！哈！", 
+                desc: "【傻乐者】型人格是生命力的最高级形态。你拥有某种天生的‘情绪免疫力’，无论生活如何毒打你，你都能在转瞬间找到笑点并满血复活。你的思维极其简单直接，不纠结过去，不担忧未来，只关心当下的快乐。这种‘傻乐’在旁人看来可能有些没心没肺，但实际上这是一种极其稀缺的天赋。你像一个小太阳，能照亮所有阴郁的角落，让人不自觉地想靠近你。你对恶意不敏感，对苦难不记仇，这让你活得比任何人都轻盈。你是社交圈里的能量补给站，是这个紧绷时代里最珍贵的缓和剂。别理会那些说你肤浅的人，快乐本身就是最深刻的修行。" 
+            }
+        },
+        questions: [
+            { q: "面对突发高压任务，你的第一反应是？", opts: [
+                { t: "迅速接管局面，指挥大家分配任务", v: { "Social": 2, "Action": 2 }, code: "BOSS" },
+                { t: "内心疯狂咆哮，面上却想当场跑路", v: { "Emotion": 2, "Self": -1 }, code: "OH-NO" },
+                { t: "淡定地喝口茶，该干嘛干嘛", v: { "Attitude": 2 }, code: "OJBK" }
+            ]},
+            { q: "朋友遇到困难借钱，但你自己也没钱时？", opts: [{ t: "省吃俭用也要给朋友凑一点", v: { "Social": 2, "Emotion": 2 }, code: "ATM-er" },{ t: "如实相告并真诚道歉，感觉自己很废", v: { "Self": -1 }, code: "IMFW" },{ t: "帮他分析为什么缺钱，拒绝借款", v: { "Action": 2 }, code: "CTRL" }]},
+            { q: "在热闹的聚会中，你通常的表现是？", opts: [{ t: "展示魅力，迅速成为焦点", v: { "Social": 2, "Attitude": 2 }, code: "SEXY" },{ t: "在角落自嘲搞笑，缓解他人尴尬", v: { "Emotion": 2 }, code: "JOKE-R" },{ t: "缩在隐蔽处，希望没人看到我", v: { "Social": -2 }, code: "ZZZZ" }]},
+            { q: "看到社会不公的新闻时，你的内心想法？", opts: [{ t: "这世界烂透了，我早看透了", v: { "Attitude": -2 }, code: "SHIT" },{ t: "在评论区直接开骂，抒发不满", v: { "Action": 2, "Emotion": 2 }, code: "FUCK" },{ t: "默默转发，希望能帮到当事人", v: { "Social": 1, "Emotion": 1 }, code: "THAN-K" }]},
+            { q: "面对未来的不确定性，你会？", opts: [{ t: "制定多套方案，力求一切在掌控中", v: { "Action": 2, "Self": 2 }, code: "CTRL" },{ t: "走一步看一步，反正人生只是走副本", v: { "Attitude": 2 }, code: "MALO" },{ t: "感到极度焦虑，忍不住想求神问卜", v: { "Emotion": 2, "Self": -1 }, code: "OH-NO" }]},
+            { q: "如果工作丢了，你的第一想法是？", opts: [{ t: "老子早就不想干了，直接出发去旅游", v: { "Action": 2 }, code: "GOGO" },{ t: "果然我就是个废物，干什么都不行", v: { "Self": -2 }, code: "IMFW" },{ t: "生活还要继续，我会努力找到更好的", v: { "Attitude": 2 }, code: "POOR" }]},
+            { q: "你如何看待“赚钱”这件事？", opts: [{ t: "那是衡量我能力和地位的唯一标准", v: { "Action": 2, "Social": 1 }, code: "BOSS" },{ t: "够花就行，欲望太重活得累", v: { "Attitude": 2 }, code: "MONK" },{ t: "我也想赚大钱，但现实总让我失望", v: { "Self": -1 }, code: "Dior-s" }]},
+            { q: "在一段感情中，你通常？", opts: [{ t: "付出型选手，习惯照顾对方一切", v: { "Emotion": 2, "Social": 1 }, code: "MUM" },{ t: "理想型选手，总是对对方要求很高", v: { "Self": 1, "Emotion": 1 }, code: "LOVE-R" },{ t: "随缘型选手，不强求不纠结", v: { "Attitude": 2 }, code: "OJBK" }]},
+            { q: "当你失败时，你的自我安慰方式是？", opts: [{ t: "哈哈，我就是个小丑，习惯了", v: { "Emotion": 1 }, code: "JOKE-R" },{ t: "总结逻辑，找出哪个环节失控了", v: { "Action": 2, "Self": 1 }, code: "THIN-K" },{ t: "去喝顿大酒，醉了就什么都忘了", v: { "Emotion": 2 }, code: "DRUNK" }]},
+            { q: "如何评价你的社交圈？", opts: [{ t: "没有社交，我习惯一个人独处", v: { "Social": -2 }, code: "SOLO" },{ t: "戴着不同的面具，应付不同的场合", v: { "Social": 1, "Action": 1 }, code: "FAKE" },{ t: "全是沙雕网友，每天在一起傻乐", v: { "Social": 2, "Emotion": 2 }, code: "HHHH" }]},
+            { q: "面对他人的赞美，你的内心反应？", opts: [{ t: "这是我应得的，我本来就很棒", v: { "Self": 2 }, code: "BOSS" },{ t: "有些受宠若惊，觉得那是客套话", v: { "Self": -1 }, code: "IMSB" },{ t: "礼貌回应，内心毫无波澜", v: { "Attitude": 2 }, code: "MONK" }]},
+            { q: "你的金钱观偏向？", opts: [{ t: "赚了就花，取悦自己最重要", v: { "Action": 2 }, code: "ATM-er" },{ t: "积谷防饥，每一笔都要花在刀刃上", v: { "Action": 1, "Self": 1 }, code: "CTRL" },{ t: "我根本没钱，谈什么金钱观", v: { "Self": -1 }, code: "POOR" }]},
+            { q: "当别人触碰你的底线时？", opts: [{ t: "当场爆发，绝不让自己受委屈", v: { "Action": 2, "Emotion": 2 }, code: "FUCK" },{ t: "默默记在心里，从此远离那个人", v: { "Social": -1, "Action": 1 }, code: "FAKE" },{ t: "叹口气，觉得这个世界也就这样了", v: { "Attitude": -2 }, code: "SHIT" }]},
+            { q: "你更喜欢哪种工作状态？", opts: [{ t: "独立研究，没人打扰我的思考", v: { "Social": -1, "Action": 1 }, code: "THIN-K" },{ t: "团队协作，由我来带领大家", v: { "Social": 2, "Action": 2 }, code: "BOSS" },{ t: "混日子领工资，别给我加活就行", v: { "Attitude": 2, "Action": -2 }, code: "ZZZZ" }]},
+            { q: "在深夜里，你最常做的事是？", opts: [{ t: "复盘今天，思考未来", v: { "Action": 1, "Self": 1 }, code: "THIN-K" },{ t: "陷入emo，感觉自己被世界抛弃", v: { "Emotion": 2, "Self": -1 }, code: "DEAD" },{ t: "刷沙雕视频，笑得像个二愣子", v: { "Emotion": 1, "Attitude": 2 }, code: "HHHH" }]},
+            { q: "如何看待“孤独”？", opts: [{ t: "一种常态，我享受独自相处", v: { "Social": -1 }, code: "SOLO" },{ t: "一种折磨，我需要有人陪我说话", v: { "Social": 2, "Emotion": 1 }, code: "LOVE-R" },{ t: "无所谓，忙起来就忘了", v: { "Action": 2 }, code: "OJBK" }]},
+            { q: "在处理问题时，你更依赖？", opts: [{ t: "直觉和情绪反馈", v: { "Emotion": 2 }, code: "WOC!" },{ t: "逻辑推导和数据事实", v: { "Action": 2, "Self": 1 }, code: "CTRL" },{ t: "听大家的，谁有主见听谁的", v: { "Social": 1, "Self": -1 }, code: "IMSB" }]},
+            { q: "当你被误解时，你会？", opts: [{ t: "拼命解释，一定要让对方明白", v: { "Action": 2, "Emotion": 1 }, code: "LOVE-R" },{ t: "无所谓，懂的人自然懂", v: { "Attitude": 2 }, code: "MONK" },{ t: "内心冷笑，觉得对方是个傻x", v: { "Attitude": -2 }, code: "SHIT" }]},
+            { q: "面对生活的琐碎和压力？", opts: [{ t: "感觉快要窒息，精神处于麻木边缘", v: { "Emotion": -2 }, code: "DEAD" },{ t: "吐槽两句，然后继续苦中作乐", v: { "Emotion": 2 }, code: "MALO" },{ t: "非常有条理地逐个击破", v: { "Action": 2, "Self": 2 }, code: "CTRL" }]},
+            { q: "如果可以穿越回过去，你会？", opts: [{ t: "弥补遗憾，改变现在的平庸", v: { "Self": 2, "Action": 1 }, code: "Dior-s" },{ t: "看看就好，不想改变任何事", v: { "Attitude": 2 }, code: "THAN-K" },{ t: "不穿越，珍惜当下就是最好的", v: { "Attitude": 2 }, code: "MONK" }]},
+            { q: "在朋友眼中，你是个怎样的人？", opts: [{ t: "靠谱的领路人，总是很有主见", v: { "Social": 2 }, code: "BOSS" },{ t: "有趣的开心果，自带降智打击", v: { "Emotion": 2 }, code: "HHHH" },{ t: "神秘的隐形人，偶尔才冒个泡", v: { "Social": -2 }, code: "ZZZZ" }]},
+            { q: "你如何看待规则？", opts: [{ t: "那是为了维护秩序，必须遵守", v: { "Self": 1, "Action": 1 }, code: "MUM" },{ t: "那是为了打破的，看老子心情", v: { "Action": 2, "Emotion": 1 }, code: "FUCK" },{ t: "无视规则，我有我自己的玩法", v: { "Attitude": 2 }, code: "MALO" }]},
+            { q: "如果中了大奖，你会？", opts: [{ t: "大开宴席，请所有亲戚朋友吃喝", v: { "Social": 2 }, code: "ATM-er" },{ t: "立刻隐身，谁也找不到我", v: { "Social": -2 }, code: "ZZZZ" },{ t: "制定严密的投资计划，钱滚钱", v: { "Action": 2, "Self": 1 }, code: "CTRL" }]},
+            { q: "遇到让你惊艳的事物时？", opts: [{ t: "当场发出“握草”的感慨", v: { "Emotion": 2 }, code: "WOC!" },{ t: "冷静观察其构成和背后的逻辑", v: { "Action": 1 }, code: "THIN-K" },{ t: "内心惊艳，面上不动声色", v: { "Self": 1 }, code: "FAKE" }]},
+            { q: "你对自己外表的关注程度？", opts: [{ t: "非常有自信，一定要穿出氛围感", v: { "Self": 2 }, code: "SEXY" },{ t: "干净整洁就行，不在乎别人眼光", v: { "Attitude": 2 }, code: "MONK" },{ t: "没钱打扮，凑合穿吧", v: { "Self": -1 }, code: "POOR" }]},
+            { q: "面对社交场合的尴尬沉默？", opts: [{ t: "讲个冷笑话自嘲，打破冰点", v: { "Emotion": 2 }, code: "JOKE-R" },{ t: "主动开启一个深层话题", v: { "Social": 1 }, code: "BOSS" },{ t: "享受沉默，觉得没必要非得说话", v: { "Social": -1 }, code: "ZZZZ" }]},
+            { q: "你觉得人生的意义在于？", opts: [{ t: "创造价值，获得权力和影响力", v: { "Action": 2, "Self": 1 }, code: "BOSS" },{ t: "体验世界，感受爱与被爱", v: { "Emotion": 2, "Social": 1 }, code: "LOVE-R" },{ t: "只是活着，没什么特别的意义", v: { "Attitude": 2 }, code: "MALO" }]},
+            { q: "你的情绪起伏频率？", opts: [{ t: "非常大，一点小事就容易震惊或暴怒", v: { "Emotion": 2 }, code: "FUCK" },{ t: "非常小，几乎没什么事能影响我", v: { "Attitude": 2 }, code: "OJBK" },{ t: "内敛，情绪都在面具之下流动", v: { "Self": 1 }, code: "FAKE" }]},
+            { q: "如何评价你的执行力？", opts: [{ t: "说干就干，绝不拖延", v: { "Action": 2 }, code: "GOGO" },{ t: "想得很多，但很难迈出第一步", v: { "Action": -2, "Self": 1 }, code: "THIN-K" },{ t: "能拖就拖，拖到最后再看心情", v: { "Action": -2 }, code: "ZZZZ" }]},
+            { q: "你对世界的整体态度是？", opts: [{ t: "充满了恶意和虚假，令人作呕", v: { "Attitude": -2 }, code: "SHIT" },{ t: "充满了惊喜和希望，值得热爱", v: { "Attitude": 2 }, code: "THAN-K" },{ t: "一个巨大的草台班子，大家都在混", v: { "Attitude": 1 }, code: "MALO" }]}
+        ]
+    };
+
+    let userChoices = new Array(30).fill(null); // 存储用户选择的索引
+
+    function switchPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('nav div').forEach(d => d.classList.remove('active'));
+        document.getElementById('page-' + pageId).classList.add('active');
+        const navId = (pageId === 'result') ? 'nav-home' : 'nav-' + pageId;
+        document.getElementById(navId).classList.add('active');
+        if(pageId === 'library') renderLibrary();
+        if(pageId === 'history') renderHistory();
+    }
+
+    function startTest() {
+        document.getElementById('welcome-ui').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        renderAllQuestions();
+    }
+
+    function renderAllQuestions() {
+        const container = document.getElementById('questions-container');
+        container.innerHTML = DB.questions.map((q, qIdx) => `
+            <div class="q-item" id="q-block-${qIdx}">
+                <div class="q-title">
+                    <span class="q-num">${qIdx + 1}</span>
+                    ${q.q}
+                </div>
+                <div class="opt-list">
+                    ${q.opts.map((opt, optIdx) => `
+                        <button class="opt-btn ${userChoices[qIdx] === optIdx ? 'selected' : ''}" 
+                                onclick="selectOpt(${qIdx}, ${optIdx})">
+                            ${opt.t}
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function selectOpt(qIdx, optIdx) {
+        userChoices[qIdx] = optIdx;
+        const block = document.getElementById(`q-block-${qIdx}`);
+        block.querySelectorAll('.opt-btn').forEach((btn, i) => {
+            btn.classList.toggle('selected', i === optIdx);
+        });
+    }
+
+    function submitTest() {
+        const unanswered = userChoices.map((c, i) => c === null ? i + 1 : null).filter(v => v !== null);
+        if(unanswered.length > 0) {
+            alert(`请回答完整哦！还差第 ${unanswered.join(', ')} 题未选择。`);
+            document.getElementById(`q-block-${unanswered[0]-1}`).scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+
+        // 计算分数
+        let finalScores = { "Self": 5, "Emotion": 5, "Attitude": 5, "Action": 5, "Social": 5 };
+        let typeHits = {};
+
+        userChoices.forEach((optIdx, qIdx) => {
+            const opt = DB.questions[qIdx].opts[optIdx];
+            for(let k in opt.v) finalScores[k] += opt.v[k];
+            typeHits[opt.code] = (typeHits[opt.code] || 0) + 1;
+        });
+
+        showResult(finalScores, typeHits);
+    }
+
+    function showResult(scores, hits) {
+        let bestCode = "CTRL"; let max = -1;
+        for(let c in hits) { if(hits[c] > max) { max = hits[c]; bestCode = c; } }
+        // 阈值修正
+        if(scores.Emotion > 18) bestCode = "DRUNK";
+        if(scores.Attitude > 18) bestCode = "HHHH";
+
+        const res = DB.types[bestCode] || DB.types["CTRL"];
+        document.getElementById('res-name').innerText = bestCode;
+        document.getElementById('res-tagline').innerText = res.name + " · " + res.tag;
+        document.getElementById('res-summary').innerText = res.desc;
+        document.getElementById('res-sign').innerText = `“ ${res.sign} ”`;
+        document.getElementById('manga-area').innerHTML = `<img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${bestCode}&backgroundColor=f1f5f9" class="res-manga">`;
+
+        switchPage('result');
+        initRadar(scores);
+        saveHistory(bestCode);
+    }
+
+    function initRadar(scoreData) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if(window.myRadar) window.myRadar.destroy();
+        window.myRadar = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['自我', '情感', '态度', '行动', '社交'],
+                datasets: [{
+                    data: Object.values(scoreData),
+                    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                    borderColor: 'rgba(99, 102, 241, 1)',
+                    pointBackgroundColor: '#ec4899',
+                    borderWidth: 2
+                }]
+            },
+            options: { 
+                scales: { r: { min: 0, max: 25, ticks: { display: false } } }, 
+                plugins: { legend: { display: false } } 
+            }
+        });
+    }
+
+    function renderLibrary() {
+        const nav = document.getElementById('lib-nav');
+        nav.innerHTML = Object.keys(DB.types).map(k => `
+            <div class="side-item" onclick="selectLib('${k}')" id="side-${k}">
+                <strong>${k}</strong><p style="font-size:0.8rem; color:#94a3b8;">${DB.types[k].name}</p>
+            </div>
+        `).join('');
+        selectLib('CTRL');
+    }
+
+    function selectLib(code) {
+        document.querySelectorAll('.side-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('side-' + code).classList.add('active');
+        const data = DB.types[code];
+        document.getElementById('lib-detail').innerHTML = `
+            <div style="text-align:center; margin-bottom:20px;">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${code}" style="width:100px; background:#f1f5f9; border-radius:50%;">
+                <h2 style="color:var(--primary); margin-top:10px;">${code}</h2>
+                <p style="color:var(--secondary); font-weight:bold;">${data.name}</p>
+            </div>
+            <div class="summary-box">${data.desc}</div>
+            <p style="margin-top:20px; text-align:center; font-style:italic; color:#64748b;">“ ${data.sign} ”</p>
+        `;
+    }
+
+    function saveHistory(n) {
+        let h = JSON.parse(localStorage.getItem('sbti_h_y') || '[]');
+        h.unshift({ n, d: new Date().toLocaleDateString() });
+        localStorage.setItem('sbti_h_y', JSON.stringify(h.slice(0, 10)));
+    }
+
+    function renderHistory() {
+        const h = JSON.parse(localStorage.getItem('sbti_h_y') || '[]');
+        document.getElementById('hist-list').innerHTML = h.map(i => `
+            <div class="side-item" style="display:flex; justify-content:space-between;">
+                <span><b>${i.n}</b> (${DB.types[i.n].name})</span>
+                <small>${i.d}</small>
+            </div>
+        `).join('') || '<p style="text-align:center; color:#999; padding:50px;">暂无记录</p>';
+    }
+</script>
+</body>
+</html>
